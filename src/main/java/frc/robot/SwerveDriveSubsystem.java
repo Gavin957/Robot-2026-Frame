@@ -1,27 +1,31 @@
 package frc.robot;
 
+import com.ctre.phoenix6.hardware.Pigeon2;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.*;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
-public class SwerveDriveSubsystem<Pigeon2> extends SubsystemBase {
+public class SwerveDriveSubsystem extends SubsystemBase {
+
 
     private final SwerveDriveKinematics kinematics;
+    
     private final SwerveModule[] modules;
     private final Pigeon2 gyro;
 
     public SwerveDriveSubsystem() {
         // Initialize Pigeon2 gyro on CAN ID 1
-        gyro = new Pigeon2(1);
+        gyro = new Pigeon2(0);
        
 
         // Initialize modules (replace with actual constants)
+        
         modules = new SwerveModule[] {
-            new SwerveModule(0, 0, 0, 0, 0, 0), // frontLeft
-            new SwerveModule(0, 0, 0, 0, 0, 0), // frontRight
-            new SwerveModule(0, 0, 0, 0, 0, 0), // backLeft
-            new SwerveModule(0, 0, 0, 0, 0, 0)  // backRight
+            new SwerveModule(0, 0, 0), // frontLeft       Put in IDs when testing
+            new SwerveModule(0, 0, 0), // frontRight
+            new SwerveModule(0, 0, 0), // backLeft
+            new SwerveModule(0, 0, 0)  // backRight
         };
 
         // Set up module positions for kinematics
@@ -40,7 +44,7 @@ public class SwerveDriveSubsystem<Pigeon2> extends SubsystemBase {
         );
 
         SwerveModuleState[] states = kinematics.toSwerveModuleStates(speeds);
-        SwerveDriveKinematics.desaturateWheelSpeeds(states, 4.0); // Limit speed to 4 m/s
+        SwerveDriveKinematics.desaturateWheelSpeeds(states, 4.5); // Limit speed to 4.5 m/s
 
         for (int i = 0; i < modules.length; i++) {
             modules[i].setDesiredState(states[i]);

@@ -1,130 +1,85 @@
-//Gavin Code 
-
-
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
+//2026 
 
 package frc.robot;
 
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+
 import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
-import edu.wpi.first.wpilibj.motorcontrol.Talon;
 
-public class SwerveModule<CANcoder> {
-  private static final double kWheelRadius = 0.0508;
-  
+public class SwerveModule {
 
-  private static final double kModuleMaxAngularVelocity = Drivetrain.kMaxAngularSpeed;
-  private static final double kModuleMaxAngularAcceleration =
-      2 * Math.PI; // radians per second squared
+    private final TalonFX driveMotor;
+    private final TalonFX turningMotor;
+    private final CANcoder turningEncoder;
 
-  private final Talon m_driveMotor;
-  private final Talon m_turningMotor;
+    private final PIDController drivePID = new PIDController(1.0, 0, 0);
+    private final PIDController turningPID = new PIDController(1.0, 0, 0);
 
-  
-  private final CANcoder m_turningEncoder;
+    private final SimpleMotorFeedforward driveFF = new SimpleMotorFeedforward(0.2, 2.0);
+    // private final SimpleMotorFeedforward turnFF  = new SimpleMotorFeedforward(0.1, 0.5);
+    // robot-specific values — update later
+    private static final double wheelRadiusMeters = 0.0508; // 2-inch radius = 4” wheel
+    private static final double driveGearRatio = 5.36;      // example
+    public SwerveModule(int driveID, int turnID, int encoderID) {
 
-  // Gains are for example purposes only - must be determined for your own robot!
-  private final PIDController m_drivePIDController = new PIDController(1, 0, 0);
+        driveMotor = new TalonFX(driveID);
+        turningMotor = new TalonFX(turnID);
+        turningEncoder = new CANcoder(encoderID);
 
-  // Gains are for example purposes only - must be determined for your own robot!
-  private final ProfiledPIDController m_turningPIDController =
-      new ProfiledPIDController(
-          1,
-          0,
-          0,
-          new TrapezoidProfile.Constraints(
-              kModuleMaxAngularVelocity, kModuleMaxAngularAcceleration));
+        // Motors brake mode for stability
+        driveMotor.setNeutralMode(NeutralModeValue.Brake);
+        turningMotor.setNeutralMode(NeutralModeValue.Brake);
 
-  // Gains are for example purposes only - must be determined for your own robot!
-  private final SimpleMotorFeedforward m_driveFeedforward = new SimpleMotorFeedforward(1, 3);
-  private final SimpleMotorFeedforward m_turnFeedforward = new SimpleMotorFeedforward(1, 0.5);
+        // Allow continuous angle wrapping
+        turningPID.enableContinuousInput(-Math.PI, Math.PI);
+    }
 
-  
-  public SwerveModule(
-      int driveMotorChannel,
-      int turningMotorChannel,
-      int CANcoder, int i, int j, int k
-      ) {
-    m_driveMotor = new Talon(driveMotorChannel);
-    m_turningMotor = new Talon(turningMotorChannel);
+    public SwerveModuleState getState() {
 
-   
-    m_turningEncoder = new CANcoder(CANcoder);
+        double velocityMps = driveMotor.getVelocity().getValueAsDouble()
+                * (wheelRadiusMeters * 2 * Math.PI)
+                / driveGearRatio;
 
-    // Set the distance per pulse for the drive encoder. We can simply use the
-    // distance traveled for one rotation of the wheel divided by the encoder
-    // resolution.
-   
+        Rotation2d angle = Rotation2d.fromRadians(
+                turningEncoder.getAbsolutePosition().getValueAsDouble() * 2 * Math.PI
+        );
 
-    // Set the distance (in this case, angle) in radians per pulse for the turning encoder.
-    // This is the the angle through an entire rotation (2 * pi) divided by the
-    // encoder resolution.
-    
+        return new SwerveModuleState(velocityMps, angle);
+    }
 
-    // Limit the PID Controller's input range between -pi and pi and set the input
-    // to be continuous.
-    m_turningPIDController.enableContinuousInput(-Math.PI, Math.PI);
-  }
+    public SwerveModulePosition getPosition() {
 
-  /**
-   * Returns the current state of the module.
-   *
-   * @return The current state of the module.
-   */
-  public SwerveModuleState getState() {
-    return new SwerveModuleState(
-      m_driveMotor.getPosition().getValueAsDouble()*2 * Math.PI * kWheelRadius, new Rotation2d(m_turningEncoder.getPosition().getValueAsDouble())); // Add Gear ratio
-  }
+        double distanceMeters = driveMotor.getPosition().getValueAsDouble()
+                * (wheelRadiusMeters * 2 * Math.PI)
+                / driveGearRatio;
 
-  /**
-   * Returns the current position of the module.
-   *
-   * @return The current position of the module.
-   */
-  public SwerveModulePosition getPosition() {
-    return new SwerveModulePosition(
-        m_driveMotor.getPosition().getValueAsDouble()*2 * Math.PI * kWheelRadius, new Rotation2d(m_turningEncoder.getPosition().getValueAsDouble()));
-  }
+        Rotation2d angle = Rotation2d.fromRadians(
+                turningEncoder.getAbsolutePosition().getValueAsDouble() * 2 * Math.PI
+        );
 
-  /**
-   * Sets the desired state for the module.
-   *
-   * @param desiredState Desired state with speed and angle.
-   */
-  public void setDesiredState(SwerveModuleState desiredState) {
-    var encoderRotation = new Rotation2d(m_turningEncoder.getPosition().getValueAsDouble());
+        return new SwerveModulePosition(distanceMeters, angle);
+    }
 
-    // Optimize the reference state to avoid spinning further than 90 degrees
-    desiredState.optimize(encoderRotation);
+    public void setDesiredState(SwerveModuleState desired) {
 
-    // Scale speed by cosine of angle error. This scales down movement perpendicular to the desired
-    // direction of travel that can occur when modules change directions. This results in smoother
-    // driving.
-    desiredState.cosineScale(encoderRotation);
+        // optimize to minimize rotation > 90°
+        //desired = SwerveModuleState.optimize(desired, getPosition().angle); ADD BACK JUST REMOVED AS IT WAS YELLOW
 
-    // Calculate the drive output from the drive PID controller.
+        // Drive control
+        double currentVelocity = getState().speedMetersPerSecond;
+        double driveOutput = drivePID.calculate(currentVelocity, desired.speedMetersPerSecond);
+        double driveFeed = driveFF.calculate(desired.speedMetersPerSecond);
+        driveMotor.setVoltage(driveOutput + driveFeed);
 
-    final double driveOutput =
-        m_drivePIDController.calculate(m_driveMotor.getVelocity().getValueAsDouble(), desiredState.speedMetersPerSecond);
-
-    final double driveFeedforward = m_driveFeedforward.calculate(desiredState.speedMetersPerSecond);
-
-    // Calculate the turning motor output from the turning PID controller.
-    final double turnOutput =
-        m_turningPIDController.calculate(
-            m_turningEncoder.getPosition().getValueAsDouble(), desiredState.angle.getRadians());
-
-    final double turnFeedforward =
-        m_turnFeedforward.calculate(m_turningPIDController.getSetpoint().velocity);
-
-    m_driveMotor.setVoltage(driveOutput + driveFeedforward);
-    m_turningMotor.setVoltage(turnOutput + turnFeedforward);
-  }
+        // Turning control
+        double currentAngle = getState().angle.getRadians();
+        double turnOutput = turningPID.calculate(currentAngle, desired.angle.getRadians());
+        turningMotor.setVoltage(turnOutput);
+    }
 }
