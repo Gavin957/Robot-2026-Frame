@@ -1,62 +1,56 @@
+
 package frc.robot;
 
 import com.ctre.phoenix6.hardware.Pigeon2;
-import edu.wpi.first.math.geometry.Translation2d;
+
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.*;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.joysticks.Constants;
 
 public class SwerveDriveSubsystem extends SubsystemBase {
 
+    //private final SwerveModule[] modules;
+    //private final Pigeon2 gyro;
 
-    private final SwerveDriveKinematics kinematics;
-    
-    private final SwerveModule[] modules;
-    private final Pigeon2 gyro;
+    //public SwerveDriveSubsystem() {
+        //gyro = new Pigeon2(11);
 
-    public SwerveDriveSubsystem() {
-        // Initialize Pigeon2 gyro on CAN ID 1
-        gyro = new Pigeon2(0);
-       
+       /*  modules = new SwerveModule[] { //21,25,51 FL |||| 23,27,53 FR |||| 22,26,52 BL |||| 24,28,54 BR
+            new SwerveModule(21, 25, 51), // FL
+            new SwerveModule(23, 27, 53), // FR
+            new SwerveModule(22, 26, 52), // BL
+            new SwerveModule(24, 28, 54)  // BR
+        }; */
+    //}
 
-        // Initialize modules (replace with actual constants)
-        
-        modules = new SwerveModule[] {
-            new SwerveModule(0, 0, 0), // frontLeft       Put in IDs when testing
-            new SwerveModule(0, 0, 0), // frontRight
-            new SwerveModule(0, 0, 0), // backLeft
-            new SwerveModule(0, 0, 0)  // backRight
-        };
+    /**
+     * Drive the robot. If fieldRelative is true, the subsystem will interpret the ChassisSpeeds
+     * as field-relative using the gyro heading. If false, speeds are robot-relative.
+     */ //
+   // public void drive(ChassisSpeeds speeds, boolean fieldRelative) {
+     //   var effectiveSpeeds = fieldRelative
+       //     ? ChassisSpeeds.fromFieldRelativeSpeeds(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, speeds.omegaRadiansPerSecond, getHeading())
+         //   : speeds;
 
-        // Set up module positions for kinematics
-        kinematics = new SwerveDriveKinematics(
-            new Translation2d(0.5, 0.5),   // FL
-            new Translation2d(0.5, -0.5),  // FR
-            new Translation2d(-0.5, 0.5),  // BL
-            new Translation2d(-0.5, -0.5)  // BR
-        );
+      //  SwerveModuleState[] states = Constants.kDriveKinematics.toSwerveModuleStates(effectiveSpeeds);
+      //  edu.wpi.first.math.kinematics.SwerveDriveKinematics.desaturateWheelSpeeds(states, Constants.kMaxSpeedMetersPerSecond);
+
+       // for (int i = 0; i < modules.length; i++) {
+       //     modules[i].setDesiredState(states[i]);
+       // }
     }
 
-    public void drive(double xSpeed, double ySpeed, double rotSpeed) {
-        ChassisSpeeds speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
-            xSpeed, ySpeed, rotSpeed,
-            getHeadingRotation2d()
-        );
+   // public Rotation2d getHeading() {
+   //     return Rotation2d.fromDegrees(gyro.getYaw().getValueAsDouble());
+   // }
 
-        SwerveModuleState[] states = kinematics.toSwerveModuleStates(speeds);
-        SwerveDriveKinematics.desaturateWheelSpeeds(states, 4.5); // Limit speed to 4.5 m/s
+   // public void zeroGyro() {
+   //     gyro.setYaw(0);
+    //}
 
-        for (int i = 0; i < modules.length; i++) {
-            modules[i].setDesiredState(states[i]);
-        }
-    }
-
-    public Rotation2d getHeadingRotation2d() {
-        // Convert Pigeon2 yaw angle (in degrees) to Rotation2d
-        return Rotation2d.fromDegrees(gyro.getYaw().getValueAsDouble());
-    }
-
-    public void zeroGyro() {
-        gyro.setYaw(0);
-    }
-}
+   // public void drive(double x, double y, double rot, boolean fieldRelative) {
+  //      drive(new ChassisSpeeds(x, y, rot), fieldRelative);
+    //}
+//}

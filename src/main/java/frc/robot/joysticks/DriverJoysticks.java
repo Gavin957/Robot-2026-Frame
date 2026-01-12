@@ -5,43 +5,34 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.Joystick;
 
-/**
- * 
- * - turnJoystick on port 0, driveJoystick on port 1 
- * - exposes getChassisSpeeds(fieldRelative, robotYaw)
- */
 public class DriverJoysticks {
     private final Joystick turnJoystick = new Joystick(0);
     private final Joystick driveJoystick = new Joystick(1);
 
-    // Slew limiters to make driving smoother (seconds^-1)
     private final SlewRateLimiter xLimiter = new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
     private final SlewRateLimiter yLimiter = new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
     private final SlewRateLimiter rotLimiter = new SlewRateLimiter(Constants.PhysicalMaxAngularAccelerationUnitsPerSecond);
 
-    // Deadband helper
     private double deadband(double value, double threshold) {
         return Math.abs(value) > threshold ? value : 0.0;
     }
 
     /**
-     * Returns desired robot-relative or field-relative chassis speeds.
+     * Returns a ChassisSpeeds object. If fieldRelative is true, the caller should supply
+     * the current robot heading (Rotation2d) so this method can convert stick inputs into
+     * field-relative speeds. If fieldRelative is false, robotYaw is ignored.
      *
-     * @param fieldRelative whether to return field-relative speeds
-     * @param robotYaw current yaw as Rotation2d (if fieldRelative=true)
+     * Note: This method returns speeds in meters/sec and radians/sec using Constants scaling.
      */
     public ChassisSpeeds getChassisSpeeds(boolean fieldRelative, Rotation2d robotYaw) {
-        // Example axes: left stick X = strafe, left stick Y = forward/back (invert as needed)
         double rawY = -driveJoystick.getRawAxis(1); // forward/back
         double rawX = driveJoystick.getRawAxis(0);  // left/right
-        double rawRot = turnJoystick.getRawAxis(0); // rotation stick
+        double rawRot = turnJoystick.getRawAxis(0); // rotation
 
-        // deadband
-        rawX = deadband(rawX, Constants.JoystickDeadband);
-        rawY = deadband(rawY, Constants.JoystickDeadband);
-        rawRot = deadband(rawRot, Constants.JoystickDeadband);
+        rawX = deadband(rawX, Constants.kJoystickDeadband);
+        rawY = deadband(rawY, Constants.kJoystickDeadband);
+        rawRot = deadband(rawRot, Constants.kJoystickDeadband);
 
-        // Apply slew limiting (limits change velocity changes, keep parameters in Constants)
         double xSpeed = xLimiter.calculate(rawY) * Constants.kMaxSpeedMetersPerSecond;
         double ySpeed = yLimiter.calculate(rawX) * Constants.kMaxSpeedMetersPerSecond;
         double rotSpeed = rotLimiter.calculate(rawRot) * Constants.kMaxAngularSpeedRadiansPerSecond;
@@ -53,11 +44,16 @@ public class DriverJoysticks {
         }
     }
 
-    // Helpful getters for buttons if you need them:
-    public boolean getQuickTurnButton() {
+    public boolean getZeroGyroButton() {
         return turnJoystick.getRawButton(1);
     }
+
+    // Optional helper to toggle field-relative drive on a button if desired:
+    public boolean getFieldRelativeToggleButton() {
+        return driveJoystick.getRawButton(2);
+    }
 }
+
 
 
 

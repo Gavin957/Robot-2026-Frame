@@ -1,5 +1,3 @@
-//2026 
-
 package frc.robot;
 
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -11,75 +9,105 @@ import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import frc.robot.joysticks.Constants;
 
 public class SwerveModule {
 
     private final TalonFX driveMotor;
     private final TalonFX turningMotor;
-    private final CANcoder turningEncoder;
+    private final CANcoder absoluteEncoder;
 
-    private final PIDController drivePID = new PIDController(1.0, 0, 0);
-    private final PIDController turningPID = new PIDController(1.0, 0, 0);
+    private final PIDController drivePID;
+    private final PIDController turnPID;
 
-    private final SimpleMotorFeedforward driveFF = new SimpleMotorFeedforward(0.2, 2.0);
-    // private final SimpleMotorFeedforward turnFF  = new SimpleMotorFeedforward(0.1, 0.5);
-    // robot-specific values — update later
-    private static final double wheelRadiusMeters = 0.0508; // 2-inch radius = 4” wheel
-    private static final double driveGearRatio = 5.36;      // example
+    private final SimpleMotorFeedforward driveFF;
+
+    // NEW: we’ll store the “start angle” and subtract it later
+    private final double encoderOffsetRadians;
+
     public SwerveModule(int driveID, int turnID, int encoderID) {
 
         driveMotor = new TalonFX(driveID);
         turningMotor = new TalonFX(turnID);
-        turningEncoder = new CANcoder(encoderID);
+        absoluteEncoder = new CANcoder(encoderID);
 
-        // Motors brake mode for stability
         driveMotor.setNeutralMode(NeutralModeValue.Brake);
         turningMotor.setNeutralMode(NeutralModeValue.Brake);
 
-        // Allow continuous angle wrapping
-        turningPID.enableContinuousInput(-Math.PI, Math.PI);
+        // If any modules drive “backwards”, flip them individually here later:
+        // driveMotor.setInverted(true/false);
+        // turningMotor.setInverted(true/false);
+
+        // PID controllers
+        drivePID = new PIDController(
+            Constants.kDriveP, Constants.kDriveI, Constants.kDriveD
+        );
+
+        turnPID = new PIDController(
+            Constants.kTurnP, Constants.kTurnI, Constants.kTurnD
+        );
+        turnPID.enableContinuousInput(-Math.PI, Math.PI);
+
+        // Feedforward for drive motor
+        driveFF = new SimpleMotorFeedforward(0.2, 2.0);
+
+        // NEW: capture current absolute angle as this module’s zero
+        double absPos = absoluteEncoder.getAbsolutePosition().getValueAsDouble(); // 0–1
+        encoderOffsetRadians = absPos * 2.0 * Math.PI;
+    }
+
+    private double getWheelVelocityMPS() {
+        // TalonFX velocity = rotor rotations per second
+        double motorRPS = driveMotor.getVelocity().getValueAsDouble();
+        return motorRPS
+             * (2 * Math.PI * Constants.kWheelRadiusMeters)
+             / Constants.kDriveGearRatio;
+    }
+
+    private double getWheelPositionMeters() {
+        double rotations = driveMotor.getPosition().getValueAsDouble();
+        return rotations
+             * (2 * Math.PI * Constants.kWheelRadiusMeters)
+             / Constants.kDriveGearRatio;
+    }
+
+    private Rotation2d getModuleRotation() {
+        // CANcoder 0–1 → radians, then subtract our startup offset
+        double rawRadians =
+            absoluteEncoder.getAbsolutePosition().getValueAsDouble() * 2.0 * Math.PI;
+
+        double angleRadians = rawRadians - encoderOffsetRadians;
+
+        return Rotation2d.fromRadians(angleRadians);
     }
 
     public SwerveModuleState getState() {
-
-        double velocityMps = driveMotor.getVelocity().getValueAsDouble()
-                * (wheelRadiusMeters * 2 * Math.PI)
-                / driveGearRatio;
-
-        Rotation2d angle = Rotation2d.fromRadians(
-                turningEncoder.getAbsolutePosition().getValueAsDouble() * 2 * Math.PI
+        return new SwerveModuleState(
+            getWheelVelocityMPS(),
+            getModuleRotation()
         );
-
-        return new SwerveModuleState(velocityMps, angle);
     }
 
     public SwerveModulePosition getPosition() {
-
-        double distanceMeters = driveMotor.getPosition().getValueAsDouble()
-                * (wheelRadiusMeters * 2 * Math.PI)
-                / driveGearRatio;
-
-        Rotation2d angle = Rotation2d.fromRadians(
-                turningEncoder.getAbsolutePosition().getValueAsDouble() * 2 * Math.PI
+        return new SwerveModulePosition(
+            getWheelPositionMeters(),
+            getModuleRotation()
         );
-
-        return new SwerveModulePosition(distanceMeters, angle);
     }
 
     public void setDesiredState(SwerveModuleState desired) {
-
-        // optimize to minimize rotation > 90°
-        //desired = SwerveModuleState.optimize(desired, getPosition().angle); ADD BACK JUST REMOVED AS IT WAS YELLOW
+        SwerveModuleState optimized =
+            SwerveModuleState.optimize(desired, getModuleRotation());
 
         // Drive control
-        double currentVelocity = getState().speedMetersPerSecond;
-        double driveOutput = drivePID.calculate(currentVelocity, desired.speedMetersPerSecond);
-        double driveFeed = driveFF.calculate(desired.speedMetersPerSecond);
-        driveMotor.setVoltage(driveOutput + driveFeed);
+        double currentVel = getWheelVelocityMPS();
+        double driveOutput = drivePID.calculate(currentVel, optimized.speedMetersPerSecond);
+        double feedforward = driveFF.calculate(optimized.speedMetersPerSecond);
+        driveMotor.setVoltage(driveOutput + feedforward);
 
         // Turning control
-        double currentAngle = getState().angle.getRadians();
-        double turnOutput = turningPID.calculate(currentAngle, desired.angle.getRadians());
+        double currentAngle = getModuleRotation().getRadians();
+        double turnOutput = turnPID.calculate(currentAngle, optimized.angle.getRadians());
         turningMotor.setVoltage(turnOutput);
     }
 }
