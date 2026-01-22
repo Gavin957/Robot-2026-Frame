@@ -2,7 +2,7 @@
 // Open Source Software; you can modify and/or share it under the terms of
 // the WPILib BSD license file in the root directory of this project.
 // test commenting out this to see effects 
-package frc.robot;
+package frc.robot.subsystems;
 
 import com.ctre.phoenix6.hardware.Pigeon2;
 
@@ -12,6 +12,7 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
+import frc.robot.SwerveModule;
 import frc.robot.commands.DriveCommand;
 
 // Represents a swerve drive style drivetrain. 
@@ -19,13 +20,13 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class Drivetrain extends SubsystemBase {
  
-  public static final double kMaxSpeed = 5.0; // 5 meters per second look on site for information
+  public static final double kMaxSpeed = 4.0; // 5 meters per second look on site for information
   public static final double kMaxAngularSpeed = Math.PI; // 1/2 rotation per second
 //change new 24.5 by 30
-  private final Translation2d m_frontLeftLocation = new Translation2d(0.381, 0.381);
-  private final Translation2d m_frontRightLocation = new Translation2d(0.381, -0.381);
-  private final Translation2d m_backLeftLocation = new Translation2d(-0.381, 0.381);
-  private final Translation2d m_backRightLocation = new Translation2d(-0.381, -0.381);
+private final Translation2d m_frontLeftLocation  = new Translation2d( 0.381,  0.311);
+private final Translation2d m_frontRightLocation = new Translation2d( 0.381, -0.311);
+private final Translation2d m_backLeftLocation   = new Translation2d(-0.381,  0.311);
+private final Translation2d m_backRightLocation  = new Translation2d(-0.381, -0.311);
 
 
   private final SwerveModule m_frontLeft = new SwerveModule(26, 25, 53);     //change to match ID on robot.
@@ -50,9 +51,28 @@ public class Drivetrain extends SubsystemBase {
             m_backRight.getPosition()
           });
 
+
+          
   public Drivetrain() {
     m_gyro.reset();
   }
+
+  public void alignModulesForward() {
+    var forward = new edu.wpi.first.math.kinematics.SwerveModuleState(
+        0.0,
+        edu.wpi.first.math.geometry.Rotation2d.fromDegrees(0.0)
+        
+    );
+    try { m_frontLeft.setDesiredState(forward); } catch (Exception e) { e.printStackTrace(); }
+    try { m_frontRight.setDesiredState(forward); } catch (Exception e) { e.printStackTrace(); }
+    try { m_backLeft.setDesiredState(forward); } catch (Exception e) { e.printStackTrace(); }
+    try { m_backRight.setDesiredState(forward); } catch (Exception e) { e.printStackTrace(); }
+
+    //m_frontLeft.setDesiredState(forwardState);
+    // m_frontRight.setDesiredState(forwardState);
+    //m_backLeft.setDesiredState(forwardState);
+    //m_backRight.setDesiredState(forwardState);
+}
 
   /**
    * Method to drive the robot using joystick info.
@@ -95,10 +115,7 @@ public class Drivetrain extends SubsystemBase {
     m_gyro.setYaw(0);
 }
 
-//public void setDefaultCommand(DriveCommand driveCommand) {
-  //  // TODO Auto-generated method stub
-    //throw new UnsupportedOperationException("Unimplemented method 'setDefaultCommand'");
-//}
+
 } 
 
 

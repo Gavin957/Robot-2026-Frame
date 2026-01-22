@@ -6,8 +6,9 @@ package frc.robot.commands;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.geometry.Rotation2d;
-import frc.robot.Drivetrain;
 import frc.robot.joysticks.DriverJoysticks;
+import frc.robot.subsystems.Drivetrain;
+import edu.wpi.first.wpilibj.DriverStation;
 
 public class DriveCommand extends Command {
     private final Drivetrain drivetrain;
@@ -15,7 +16,7 @@ public class DriveCommand extends Command {
 
     // For now, run robot-relative. Once gyro + offsets are tuned,
     // you can flip this to true and use field-oriented.
-    private boolean fieldRelative = false;
+    private boolean fieldRelative = true;
 
     public DriveCommand(Drivetrain drivetrain, DriverJoysticks driver) {
         this.drivetrain = drivetrain;
@@ -25,23 +26,37 @@ public class DriveCommand extends Command {
     }
 
     @Override
-    public void execute() {
-        // Ask DriverJoysticks for chassis speeds.
-        // We pass a dummy heading here because fieldRelative = false,
-        // so DriverJoysticks will ignore the heading.
-        ChassisSpeeds speeds =
-            driver.getChassisSpeeds(fieldRelative, Rotation2d.fromDegrees(0.0));
-
-        // Drive the robot using the Drivetrain kinematics.
-        // 0.02 is the normal TimedRobot loop period in seconds (20ms).
-        drivetrain.drive(
-            speeds.vxMetersPerSecond,
-            speeds.vyMetersPerSecond,
-            speeds.omegaRadiansPerSecond,
-            fieldRelative,
-            0.02
+public void execute() {
+    
+     // TEMP DEBUG: print joystick raw axes occasionally
+     if ((int)(edu.wpi.first.wpilibj.Timer.getFPGATimestamp() * 10) % 10 == 0) { // ~1x/sec
+        DriverStation.reportWarning(
+            String.format(
+                "DriveJoy(port1) ax0=%.2f ax1=%.2f | TurnJoy(port0) ax0=%.2f ax1=%.2f",
+                driver.getDriveAxis0(), driver.getDriveAxis1(),
+                driver.getTurnAxis0(), driver.getTurnAxis1()
+            ),
+            false
         );
     }
+    // Using robot-relative for now (fieldRelative = false)
+    Rotation2d heading = Rotation2d.fromDegrees(0.0);
+    var speeds = driver.getChassisSpeeds(false, heading);
+
+    drivetrain.drive(
+        speeds.vxMetersPerSecond,
+        speeds.vyMetersPerSecond,
+        speeds.omegaRadiansPerSecond,
+        false,
+        0.02
+        
+    );
+edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("vx", speeds.vxMetersPerSecond);
+edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("vy", speeds.vyMetersPerSecond);
+edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("omega", speeds.omegaRadiansPerSecond);
+
+}
+
 
     @Override
     public void end(boolean interrupted) {

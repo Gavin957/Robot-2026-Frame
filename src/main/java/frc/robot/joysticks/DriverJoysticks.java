@@ -6,35 +6,51 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.Joystick;
 
 public class DriverJoysticks {
-    private final Joystick turnJoystick = new Joystick(0);
-    private final Joystick driveJoystick = new Joystick(1);
-
-    private final SlewRateLimiter xLimiter = new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
-    private final SlewRateLimiter yLimiter = new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
-    private final SlewRateLimiter rotLimiter = new SlewRateLimiter(Constants.PhysicalMaxAngularAccelerationUnitsPerSecond);
+    // turn: joystick 0, drive: joystick 1
+    private final Joystick turnJoystick = new Joystick(1); 
+    private final Joystick driveJoystick = new Joystick(0); 
+    public double getDriveAxis0() { return driveJoystick.getRawAxis(0); }
+    public double getDriveAxis1() { return driveJoystick.getRawAxis(1); }
+    public double getTurnAxis0()  { return turnJoystick.getRawAxis(0); }
+    public double getTurnAxis1()  { return turnJoystick.getRawAxis(1); }
+    
+    private final SlewRateLimiter xLimiter =
+        new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
+    private final SlewRateLimiter yLimiter =
+        new SlewRateLimiter(Constants.PhysicalMaxAccelerationUnitsPerSecond);
+    private final SlewRateLimiter rotLimiter =
+        new SlewRateLimiter(Constants.PhysicalMaxAngularAccelerationUnitsPerSecond);
 
     private double deadband(double value, double threshold) {
         return Math.abs(value) > threshold ? value : 0.0;
     }
 
-    /**
-     * Returns a ChassisSpeeds object. If fieldRelative is true, the caller should supply
-     * the current robot heading (Rotation2d) so this method can convert stick inputs into
-     * field-relative speeds. If fieldRelative is false, robotYaw is ignored.
-     *
-     * Note: This method returns speeds in meters/sec and radians/sec using Constants scaling.
-     */
     public ChassisSpeeds getChassisSpeeds(boolean fieldRelative, Rotation2d robotYaw) {
-        double rawY = -driveJoystick.getRawAxis(1); // forward/back
-        double rawX = driveJoystick.getRawAxis(0);  // left/right
-        double rawRot = turnJoystick.getRawAxis(0); // rotation
+        // Adjust axes as needed for your controllers
+        double rawY   = -driveJoystick.getRawAxis(1); // forward/back
+        double rawX   =  driveJoystick.getRawAxis(0); // strafe
+        double rawRot =  turnJoystick.getRawAxis(0);  // rotation
 
-        rawX = deadband(rawX, Constants.kJoystickDeadband);
-        rawY = deadband(rawY, Constants.kJoystickDeadband);
-        rawRot = deadband(rawRot, Constants.kJoystickDeadband);
+        rawX   = deadband(rawX,   Constants.JoystickDeadband);
+        rawY   = deadband(rawY,   Constants.JoystickDeadband);
+        rawRot = deadband(rawRot, Constants.JoystickDeadband);
 
-        double xSpeed = xLimiter.calculate(rawY) * Constants.kMaxSpeedMetersPerSecond;
-        double ySpeed = yLimiter.calculate(rawX) * Constants.kMaxSpeedMetersPerSecond;
+        if (rawX == 0.0 && rawY == 0.0 && rawRot == 0.0) {
+            // Reset slew state so we don't "coast" to zero
+            xLimiter.reset(0.0);
+            yLimiter.reset(0.0);
+            rotLimiter.reset(0.0);
+
+            if (fieldRelative) {
+                return ChassisSpeeds.fromFieldRelativeSpeeds(0.0, 0.0, 0.0, robotYaw);
+            } else {
+                return new ChassisSpeeds(0.0, 0.0, 0.0);
+            }
+        }
+
+        // Otherwise, normal slew-limited control
+        double xSpeed   = xLimiter.calculate(rawY)   * Constants.kMaxSpeedMetersPerSecond;
+        double ySpeed   = yLimiter.calculate(rawX)   * Constants.kMaxSpeedMetersPerSecond;
         double rotSpeed = rotLimiter.calculate(rawRot) * Constants.kMaxAngularSpeedRadiansPerSecond;
 
         if (fieldRelative) {
@@ -44,15 +60,11 @@ public class DriverJoysticks {
         }
     }
 
-    public boolean getZeroGyroButton() {
+    public boolean getQuickTurnButton() {
         return turnJoystick.getRawButton(1);
     }
-
-    // Optional helper to toggle field-relative drive on a button if desired:
-    public boolean getFieldRelativeToggleButton() {
-        return driveJoystick.getRawButton(2);
-    }
 }
+
 
 
 

@@ -1,65 +1,79 @@
 package frc.robot;
 
 import edu.wpi.first.wpilibj.Joystick;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.JoystickButton;
+import edu.wpi.first.wpilibj2.command.InstantCommand;
+
 import frc.robot.commands.DriveCommand;
 import frc.robot.joysticks.DriverJoysticks;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
-//import edu.wpi.first.wpilibj2.command.button.JoystickButton;
+import frc.robot.subsystems.Drivetrain;
+import frc.robot.subsystems.Drivetrain;
+
+import frc.robot.subsystems.ShooterSubsystem;
+import frc.robot.commands.RunShooterCommand;
+
+import frc.robot.subsystems.LiftSubsystem;
+import frc.robot.commands.ManualLiftCommand;
 
 public class RobotContainer {
-Command apriltag_seen;
+
+    // Subsystems
     private final Drivetrain drivetrain = new Drivetrain();
     private final DriverJoysticks driverJoysticks = new DriverJoysticks();
+    private final ShooterSubsystem shooter = new ShooterSubsystem();
+    private final LiftSubsystem lift = new LiftSubsystem();
+
+    // Commands
     private final DriveCommand driveCommand = new DriveCommand(drivetrain, driverJoysticks);
-  private final Limelight limelight = new Limelight();
 
-   // public RobotContainer() {
-       // configureBindings();
-        // default command
-      //  drivetrain.setDefaultCommand(driveCommand);
-    //} 
+    // Joysticks
+    // Driver joystick(s) are already used inside DriverJoysticks on ports 0 and 1.
+    // Here we just make a Joystick on port 0 for the gyro reset button.
+    private final Joystick driverButtons = new Joystick(0);
 
-    
+    // Operator joystick for shooter button
+    private final Joystick operator = new Joystick(3);
+
+    // Operator stick for lift axis (Y axis = 1)
+    private final Joystick operatorStick = new Joystick(2);
+
+
 
     
     public RobotContainer() {
+        // Set up all the button bindings
         configureBindings();
-        drivetrain.setDefaultCommand(driveCommand);
+            drivetrain.setDefaultCommand(driveCommand);
+        
+            // safe align
+            try { drivetrain.alignModulesForward(); } catch (Exception e) { e.printStackTrace(); }
+        
+            lift.setDefaultCommand(new ManualLiftCommand(lift, operatorStick, 1));
+        }
+        
+    
+
+    private void configureBindings() {
+        // Shooter: while holding button 1 on operator joystick, run shooter at full power
+        new JoystickButton(operator, 1)
+            .whileTrue(new RunShooterCommand(shooter, 1.0));
+
+        // Driver: button 1 on driver joystick (port 0) zeros the gyro
+        new JoystickButton(driverButtons, 1)
+            .onTrue(new InstantCommand(drivetrain::zeroGyro));
+    }
+    public Drivetrain getDrivetrain() {
+        return drivetrain;
     }
     
-    
-
-private void configureBindings() {
-    var driver = new Joystick(0);
-
-   // new JoystickButton(driver, 1)
-    //    .onTrue(new InstantCommand(drivetrain::zeroGyro));
-}
 
     public Command getAutonomousCommand() {
-        // Replace with your autonomous command. For now return null (no-auto)
- // A simple auto routine that drives forward a specified distance, and then stops.
- 
- 
-  final Command m_simpleAuto =
-    apriltag_seen ;
-  //new DriveDistance(AutoConstants.kAutoDriveDistanceInches, AutoConstants.kAutoDriveSpeed, m_robotDrive);
-
-  // A complex auto routine that drives forward, drops a hatch, and then drives backward.
-  //final Command m_complexAuto = new ComplexAuto(m_robotDrive, m_hatchSubsystem);
-
-  try (// A chooser for autonomous commands
-  SendableChooser<Command> m_chooser = new SendableChooser<>()) {
-    // Add commands to the autonomous command chooser
-    m_chooser.setDefaultOption("Simple Auto", m_simpleAuto);
-  }
-    //m_chooser.addOption("Complex Auto", m_complexAuto);
+        // No autonomous for now
         return null;
     }
 }
+
 /*
  * package frc.robot;
 

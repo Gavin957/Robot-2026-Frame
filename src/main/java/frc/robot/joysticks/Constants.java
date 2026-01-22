@@ -10,10 +10,9 @@ public final class Constants {
     // -------------------------------
     // Drivetrain Physical Constants
     // -------------------------------
-    public static final double kMaxSpeedMetersPerSecond = 4.5;  // change if needed
+    public static final double kMaxSpeedMetersPerSecond = 2;  // change if needed
     public static final double kMaxAngularSpeedRadiansPerSecond = Math.PI; // ~180°/sec
-
-    public static final double kJoystickDeadband = 0.5;
+    public static final double JoystickDeadband = 0.12;
 
     // Wheelbase geometry (replace with real measurements) //change this 
     public static final double kTrackWidthMeters = 0.61;  // left-to-right distance
@@ -47,7 +46,7 @@ public final class Constants {
     public static final double kTurnP = 1.0;
     public static final double kTurnI = 0.0;
     public static final double kTurnD = 0.0;
-    public static final double PhysicalMaxAccelerationUnitsPerSecond = 0;
-    public static final double PhysicalMaxAngularAccelerationUnitsPerSecond = 0;
-    public static final double JoystickDeadband = 0;
+    public static final double PhysicalMaxAccelerationUnitsPerSecond = 0.1;
+    public static final double PhysicalMaxAngularAccelerationUnitsPerSecond = 0.1;
+    //public static final double JoystickDeadband = 0;
 }

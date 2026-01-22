@@ -1,17 +1,9 @@
-
+//Setting up for auto and driving
+package frc.robot;
 
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-/**
- * Simple Limelight helper
- *
- * Usage:
- *   Limelight limelight = new Limelight("limelight");
- *   if (limelight.hasTarget()) { double tx = limelight.getTX(); }
- */
+
 public class Limelight {
     private final NetworkTable table;
 
@@ -23,50 +15,39 @@ public class Limelight {
         table = NetworkTableInstance.getDefault().getTable(tableName);
     }
 
-    /** horizontal offset (degrees) */
     public double getTX() {
         return table.getEntry("tx").getDouble(0.0);
     }
 
-    /** vertical offset (degrees) */
     public double getTY() {
         return table.getEntry("ty").getDouble(0.0);
     }
 
-    /** target area (0-100) */
     public double getTA() {
         return table.getEntry("ta").getDouble(0.0);
     }
 
-    /** tv = whether target is visible (0 or 1) */
     public boolean hasTarget() {
         return table.getEntry("tv").getDouble(0.0) == 1.0;
     }
 
-    /** set limelight pipeline */
     public void setPipeline(int pipeline) {
         table.getEntry("pipeline").setNumber(pipeline);
     }
 
-    /** LED mode: 0 pipeline, 1 off, 2 blink, 3 on */
     public void setLEDMode(int mode) {
         table.getEntry("ledMode").setNumber(mode);
     }
 
-    /**
-     * Estimate distance to target using camera pitch and target height.
-     * Provide cameraMountAngleDeg and cameraHeightMeters, targetHeightMeters.
-     * Returns distance in meters (horizontal distance).
-     */
-    public double getDistanceMeters(double cameraMountAngleDeg, double cameraHeightMeters, double targetHeightMeters) {
-        double ty = getTY();
-        double angleToTargetDeg = cameraMountAngleDeg + ty;
-        double angleToTargetRad = Math.toRadians(angleToTargetDeg);
+    public double getDistanceMeters(double cameraMountAngleDeg,
+                                     double cameraHeightMeters,
+                                     double targetHeightMeters) {
+        double angleToTargetRad = Math.toRadians(cameraMountAngleDeg + getTY());
         double heightDiff = targetHeightMeters - cameraHeightMeters;
-        if (Math.tan(angleToTargetRad) == 0) return Double.POSITIVE_INFINITY;
         return heightDiff / Math.tan(angleToTargetRad);
     }
 }
+
 
 
 
