@@ -14,7 +14,7 @@ public class LiftSubsystem extends SubsystemBase {
     private static final int kLiftMotorRightID = 41;
 
     // Limit how fast the lift can move (0–1)
-    public static final double kMaxLiftPercent = 0.1;
+    public static final double kMaxLiftPercent = 0.5; //50%
 
     private final TalonFX leftMotor;
     private final TalonFX rightMotor;

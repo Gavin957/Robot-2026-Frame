@@ -4,7 +4,6 @@
 package frc.robot.commands;
 
 import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.geometry.Rotation2d;
 import frc.robot.joysticks.DriverJoysticks;
 import frc.robot.subsystems.Drivetrain;
@@ -13,10 +12,6 @@ import edu.wpi.first.wpilibj.DriverStation;
 public class DriveCommand extends Command {
     private final Drivetrain drivetrain;
     private final DriverJoysticks driver;
-
-    // For now, run robot-relative. Once gyro + offsets are tuned,
-    // you can flip this to true and use field-oriented.
-    private boolean fieldRelative = true;
 
     public DriveCommand(Drivetrain drivetrain, DriverJoysticks driver) {
         this.drivetrain = drivetrain;

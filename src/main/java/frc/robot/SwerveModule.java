@@ -74,15 +74,25 @@ public class SwerveModule {
              / Constants.kDriveGearRatio;
     }
 
-    // Current module angle, with startup offset subtracted
     private Rotation2d getModuleRotation() {
-        double absRotations = absoluteEncoder.getAbsolutePosition().getValueAsDouble();
-        Rotation2d rawAngle = Rotation2d.fromRotations(absRotations);
-
-        // Subtract offset so the module's startup direction is "zero".
-        // Rotation2d handles wraparound nicely (no weird 180° issues).
-        return rawAngle.minus(encoderOffset);
+        // CANcoder absolute: 0..1 rotations
+        double absRot = absoluteEncoder.getAbsolutePosition().getValueAsDouble();
+    
+        // subtract startup offset (also in rotations)
+        double rot = absRot - encoderOffset.getRotations();
+    
+        // wrap to [0,1)
+        rot = rot - Math.floor(rot);
+    
+        // convert to radians
+        double radians = rot * 2.0 * Math.PI;
+    
+        // wrap to (-pi, pi]
+        radians = MathUtil.angleModulus(radians);
+    
+        return Rotation2d.fromRadians(radians);
     }
+    
 
     public SwerveModuleState getState() {
         return new SwerveModuleState(
@@ -98,45 +108,48 @@ public class SwerveModule {
         );
     }
 
-    public void setDesiredState(SwerveModuleState desired) {
-        Rotation2d currentAngle = getModuleRotation();
-    
-        // If we're basically not moving, don't chase angle.
-        if (Math.abs(desired.speedMetersPerSecond) < 0.01) {
-            driveMotor.setVoltage(0.0);
-            turningMotor.setVoltage(0.0);
-            return;
-        }
-    
-        // ---- Stable optimize (no WPILib optimize) ----
-        // Find shortest angular error from current -> desired
-        double angleError = MathUtil.angleModulus(desired.angle.getRadians() - currentAngle.getRadians());
-    
-        // If we'd need to rotate more than 90°, flip wheel direction and rotate desired by 180°
-        if (Math.abs(angleError) > Math.PI / 2.0) {
-            desired = new SwerveModuleState(
-                -desired.speedMetersPerSecond,
-                desired.angle.rotateBy(Rotation2d.fromDegrees(180))
-            );
-            // recompute error after flip
-            angleError = MathUtil.angleModulus(desired.angle.getRadians() - currentAngle.getRadians());
-        }
-    
-        // ---- Drive control ----
-        double currentVel = getWheelVelocityMPS();
-        double driveOutput = drivePID.calculate(currentVel, desired.speedMetersPerSecond);
-        double feedforward = driveFF.calculate(desired.speedMetersPerSecond);
-        driveMotor.setVoltage(driveOutput + feedforward);
-    
-        // ---- Turning control (wrap-safe) ----
-        // Here we just do P on angle error. This is VERY stable.
-        double turnVolts = Constants.kTurnP * angleError;
-    
-        // Optional clamp so it doesn't slam
-        turnVolts = MathUtil.clamp(turnVolts, -4.0, 4.0);
-    
-        turningMotor.setVoltage(turnVolts);
+public void setDesiredState(SwerveModuleState desired) {
+    Rotation2d currentAngle = getModuleRotation();
+
+    // If we're basically not moving, don't chase angle (prevents jitter at rest)
+    if (Math.abs(desired.speedMetersPerSecond) < 0.01) {
+        driveMotor.setVoltage(0.0);
+        turningMotor.setVoltage(0.0);
+        return;
     }
+
+    // ---- Stable 90° flip optimize (no WPILib optimize) ----
+    double angleError = MathUtil.angleModulus(desired.angle.getRadians() - currentAngle.getRadians());
+
+    if (Math.abs(angleError) > Math.PI / 2.0) {
+        desired = new SwerveModuleState(
+            -desired.speedMetersPerSecond,
+            desired.angle.rotateBy(Rotation2d.fromDegrees(180.0))
+        );
+        angleError = MathUtil.angleModulus(desired.angle.getRadians() - currentAngle.getRadians());
+    }
+
+    // ---- Drive control ----
+    double currentVel = getWheelVelocityMPS();
+    double driveOutput = drivePID.calculate(currentVel, desired.speedMetersPerSecond);
+    double feedforward = driveFF.calculate(desired.speedMetersPerSecond);
+    driveMotor.setVoltage(driveOutput + feedforward);
+
+    // ---- Turning control (ONE place only) ----
+    if (Math.abs(angleError) < Math.toRadians(1.5)) {
+        turningMotor.setVoltage(0.0);
+    } else {
+        // Use the PID controller with continuous input you already enabled
+        double turnOutput = turnPID.calculate(currentAngle.getRadians(), desired.angle.getRadians());
+
+        // Clamp so it doesn't slam the module
+        turnOutput = MathUtil.clamp(turnOutput, -4.0, 4.0);
+
+        turningMotor.setVoltage(turnOutput);
+    }
+}
+
+    
     
     
    

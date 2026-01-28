@@ -8,6 +8,8 @@ import edu.wpi.first.wpilibj2.command.InstantCommand;
 import frc.robot.commands.DriveCommand;
 import frc.robot.joysticks.DriverJoysticks;
 import frc.robot.subsystems.Drivetrain;
+import frc.robot.subsystems.IntakeSubsystem;
+//import frc.robot.subsystems.RunIntakeCommand;
 import frc.robot.subsystems.Drivetrain;
 
 import frc.robot.subsystems.ShooterSubsystem;
@@ -15,6 +17,7 @@ import frc.robot.commands.RunShooterCommand;
 
 import frc.robot.subsystems.LiftSubsystem;
 import frc.robot.commands.ManualLiftCommand;
+import frc.robot.commands.RunIntakeCommand;
 
 public class RobotContainer {
 
@@ -23,6 +26,7 @@ public class RobotContainer {
     private final DriverJoysticks driverJoysticks = new DriverJoysticks();
     private final ShooterSubsystem shooter = new ShooterSubsystem();
     private final LiftSubsystem lift = new LiftSubsystem();
+    private final IntakeSubsystem Intake = new IntakeSubsystem();
 
     // Commands
     private final DriveCommand driveCommand = new DriveCommand(drivetrain, driverJoysticks);
@@ -34,7 +38,8 @@ public class RobotContainer {
 
     // Operator joystick for shooter button
     private final Joystick operator = new Joystick(3);
-
+    //intake
+    private final Joystick operator1 = new Joystick(2);
     // Operator stick for lift axis (Y axis = 1)
     private final Joystick operatorStick = new Joystick(2);
 
@@ -50,6 +55,8 @@ public class RobotContainer {
             try { drivetrain.alignModulesForward(); } catch (Exception e) { e.printStackTrace(); }
         
             lift.setDefaultCommand(new ManualLiftCommand(lift, operatorStick, 1));
+
+            
         }
         
     
@@ -57,7 +64,10 @@ public class RobotContainer {
     private void configureBindings() {
         // Shooter: while holding button 1 on operator joystick, run shooter at full power
         new JoystickButton(operator, 1)
-            .whileTrue(new RunShooterCommand(shooter, 1.0));
+            .whileTrue(new RunShooterCommand(shooter, 1)); //shooter power
+
+            new JoystickButton(operator1, 1)
+            .whileTrue(new RunIntakeCommand(Intake, 1)); //Intake power
 
         // Driver: button 1 on driver joystick (port 0) zeros the gyro
         new JoystickButton(driverButtons, 1)

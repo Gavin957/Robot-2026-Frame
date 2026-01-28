@@ -10,7 +10,7 @@ public final class Constants {
     // -------------------------------
     // Drivetrain Physical Constants
     // -------------------------------
-    public static final double kMaxSpeedMetersPerSecond = 2;  // change if needed
+    public static final double kMaxSpeedMetersPerSecond = 15;  // change if needed
     public static final double kMaxAngularSpeedRadiansPerSecond = Math.PI; // ~180°/sec
     public static final double JoystickDeadband = 0.12;
 
@@ -34,7 +34,7 @@ public final class Constants {
     // (fill in later as you tune)
     // -------------------------------
     public static final double kDriveGearRatio = 5.36;       
-    public static final double kWheelRadiusMeters = 0.0508;   // 2 in radius (4” wheel)
+    public static final double kWheelRadiusMeters = 2;   // 2 in radius (4” wheel)
 
     // -------------------------------
     // PID Defaults (tune later)

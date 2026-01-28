@@ -11,7 +11,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 public class ShooterSubsystem extends SubsystemBase {
 
     
-    private static final int kShooterMotor1ID = 1; // e.g. left / main
+    private static final int kShooterMotor1ID = 1; // e.g. left / main temporary using for intake switch back to 1 after done testing
     private static final int kShooterMotor2ID = 2; // e.g. right / helper
 
     private final TalonFX shooterMotor1;

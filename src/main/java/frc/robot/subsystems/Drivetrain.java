@@ -53,9 +53,9 @@ private final Translation2d m_backRightLocation  = new Translation2d(-0.381, -0.
 
 
           
-  public Drivetrain() {
-    m_gyro.reset();
-  }
+  //public Drivetrain() {
+    //m_gyro.reset();
+  //}
 
   public void alignModulesForward() {
     var forward = new edu.wpi.first.math.kinematics.SwerveModuleState(
